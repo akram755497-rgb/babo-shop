@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ku">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BABO Shop</title>
+<link rel="icon" href="https://i.imgur.com/8Km9tLL.jpg" />
+<style>
+body{margin:0;font-family:sans-serif;background:#f2f2f2;}
+header{background:#ff6a00;color:#fff;padding:12px;position:sticky;top:0;z-index:1000;}
+.top{display:flex;justify-content:space-between;align-items:center;}
+.tabs{margin-top:8px;}
+.tabs button{background:none;border:none;color:#fff;font-weight:bold;opacity:.6;padding:6px 10px;}
+.tabs button.active{opacity:1;text-decoration:underline;}
+.section{padding:12px;}
+.card{background:#fff;border-radius:10px;padding:10px;margin-bottom:10px;display:flex;gap:10px;align-items:center;}
+.card img{width:60px;height:60px;border-radius:5px;object-fit:cover;}
+.hidden{display:none;}
+button{cursor:pointer;padding:6px 10px;margin-top:5px;}
+.cart{position:sticky;bottom:0;background:#fff;padding:10px;border-top:1px solid #ccc;}
+input, select{width:90%;padding:6px;margin:5px 0;border-radius:5px;border:1px solid #ccc;}
+.active-day{background:#ff6a00;color:#fff;padding:3px 6px;border-radius:4px;margin-left:5px;}
+ul{list-style:none;padding:0;}
+li{background:#fff;margin-bottom:5px;padding:10px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+// Firebase Config
+const firebaseConfig = {apiKey:"AIzaSyCd6P_LYubqBMZnYG29hcTZcP6ZdlEN1j8",authDomain:"babo-shop-8e36f.firebaseapp.com",projectId:"babo-shop-8e36f",storageBucket:"babo-shop-8e36f.firebasestorage.app",messagingSenderId:"895797406830",appId:"1:895797406830:web:f266b7286bd59659ae4a7f",measurementId:"G-1MTMCM3HF3"};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// Global
+let products = [], cart = {}, user = "", locationLink = "";
+const PHONE = "9647507554974";
+
+// Tabs
+function show(tab, btn){["food","cleaning","cosmetic","marketing","weekdays"].forEach(c=>document.getElementById(c).classList.add("hidden"));document.getElementById(tab).classList.remove("hidden");document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));if(btn) btn.classList.add("active");}
+
+// Load products
+db.collection("products").orderBy("created","desc").onSnapshot(snapshot=>{products=[];["food","cleaning","cosmetic","marketing"].forEach(c=>document.getElementById(c).innerHTML="");snapshot.forEach(doc=>{const p={...doc.data(),id:doc.id};products.push(p);if(!p.active)return;let dayBadge="";if(p.cat==="marketing"&&p.day){dayBadge=`<span class="active-day">${p.day}</span>`;}document.getElementById(p.cat).innerHTML+=`<div class="card"><img src="${p.img}" alt="${p.name}"><div><b>${p.name}</b> ${dayBadge}<br>💰 ${p.price}<br><button onclick="add('${p.id}')">+</button><button onclick="removeItem('${p.id}')">-</button></div></div>`;});updateCart();});
+
+// Cart
+function add(id){cart[id]=(cart[id]||0)+1;updateCart();}
+function removeItem(id){if(cart[id]){cart[id]--;if(cart[id]==0)delete cart[id];}updateCart();}
+function updateCart(){let count=0,html="";for(const id in cart){const p=products.find(x=>x.id===id);if(!p)continue;count+=cart[id];html+=`${p.name} × ${cart[id]}<br>`;}document.getElementById("cartCount").innerText=count;document.getElementById("cartItems").innerHTML=html;}
+
+// Login
+function doLogin(){const uname=document.getElementById("username").value.trim();if(!uname)return alert("ناو بنوسە");user=uname;localStorage.setItem("user",user);document.getElementById("login").classList.add("hidden");show("food",document.querySelector(".tabs button"));}
+
+// GPS
+function getLocation(){if(!navigator.geolocation){alert("GPS نیە");return;}navigator.geolocation.getCurrentPosition(pos=>{locationLink=`https://maps.google.com/?q=${pos.coords.latitude},${pos.coords.longitude}`;alert("لوکەیشن هێنرا ✔️");},()=>alert("GPS چالاک بکە"),{enableHighAccuracy:true});}
+
+// Order
+function order(){if(!user){alert("Login بکە");return;}if(!locationLink){alert("پێویستە شوین دیاری بکەیت");return;}let msg="داواکاری:%0A";for(const id in cart){const p=products.find(x=>x.id===id);if(p)msg+=`${p.name} × ${cart[id]}%0A`; }msg+=`👤 ${user}%0A📍 ${locationLink}`;window.open(`https://wa.me/${PHONE}?text=${msg}`);}
+
+// Weekdays click
+function clickDay(day){if(!user){alert("تکایە چوونەژوورەوە بکە");return;}const beep=new Audio('https://www.soundjay.com/button/beep-07.mp3');beep.play();db.collection("weekClicks").add({user,day,time:Date.now()});alert(`کریار ${user} کلیک کردە سەر ${day}`);}
+
+// Init
+window.onload=()=>{const savedUser=localStorage.getItem("user");if(savedUser){user=savedUser;document.getElementById("login").classList.add("hidden");show("food",document.querySelector(".tabs button"));}};
+</script>
+</head>
+<body>
+<header>
+<div class="top"><b>BABO</b> 🛒 <span id="cartCount">0</span></div>
+<div class="tabs">
+<button class="active" onclick="show('food',this)">خوردنی</button>
+<button onclick="show('cleaning',this)">پاکرەو</button>
+<button onclick="show('cosmetic',this)">جوانکاری</button>
+<button onclick="show('marketing',this)">مارکیتینگ</button>
+<button onclick="show('weekdays',this)">روژەکانی هەفتە</button>
+</div>
+</header>
+<div id="login" class="section">
+<h3>👤 چوونەژوورەوە</h3>
+<input id="username" placeholder="ناوی تۆ">
+<button onclick="doLogin()">چوونەژوورەوە</button>
+</div>
+<div id="food" class="section hidden"></div>
+<div id="cleaning" class="section hidden"></div>
+<div id="cosmetic" class="section hidden"></div>
+<div id="marketing" class="section hidden"></div>
+<div id="weekdays" class="section hidden">
+<h3>🗓 روژەکانی هەفتە</h3>
+<ul>
+<li>شەمە <button onclick="clickDay('شەمە')">🔔</button></li>
+<li>یەکشەمە <button onclick="clickDay('یەکشەمە')">🔔</button></li>
+<li>دووشەم <button onclick="clickDay('دووشەم')">🔔</button></li>
+<li>سێشەم <button onclick="clickDay('سێشەم')">🔔</button></li>
+<li>چوارشەم <button onclick="clickDay('چوارشەم')">🔔</button></li>
+<li>پێنجشەم <button onclick="clickDay('پێنجشەم')">🔔</button></li>
+<li>هەینی <button onclick="clickDay('هەینی')">🔔</button></li>
+</ul>
+</div>
+<div class="cart">
+<h3>🧾 سەبەت</h3>
+<div id="cartItems"></div>
+<button onclick="getLocation()">📍 هێنانی لوکەیشن</button>
+<button onclick="order()">📲 ناردن بۆ واتسئاپ</button>
+</div>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ku">
+<head>
+<meta charset="UTF-8">
+<title>Admin - BABO</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+body{font-family:sans-serif;background:#f2f2f2;padding:15px;}
+input,select,button{width:100%;padding:8px;margin:6px 0;}
+.item{background:#fff;padding:8px;margin:5px 0;border-radius:6px;}
+.section{margin-bottom:20px;}
+.header-tabs{display:flex;gap:10px;margin-bottom:15px;}
+.header-tabs button{flex:1;padding:10px;background:#ff6a00;color:#fff;border:none;border-radius:6px;cursor:pointer;}
+.header-tabs button.active{background:#e55b00;}
+</style>
+</head>
+<body>
+
+<h2>Admin - BABO</h2>
+
+<div class="header-tabs">
+  <button id="tabProductsBtn" class="active" onclick="showSection('products')">کالاکان</button>
+  <button id="tabWeekdaysBtn" onclick="showSection('weekdays')">روژەکانی هەفتە</button>
+</div>
+
+<div id="products" class="section">
+  <h3>➕ زیادکردنی کاڵا</h3>
+  <input type="password" id="adminPass" placeholder="پاسۆرد">
+  <input id="pname" placeholder="ناوی کاڵا">
+  <input id="pprice" type="number" placeholder="نرخ">
+  <select id="pcat">
+    <option value="">— جۆر هەڵبژێرە —</option>
+    <option value="food">خوردنی</option>
+    <option value="cleaning">پاکروە</option>
+    <option value="cosmetic">جوانکاری</option>
+    <option value="marketing">مارکێتینگ</option>
+  </select>
+  <input id="pimg" placeholder="لینکی وێنە (https://i.postimg.cc/...)">
+  <button onclick="addProduct()">💾 زیاد بکە</button>
+
+  <h3>📦 کاڵاکان</h3>
+  <div id="list"></div>
+</div>
+
+<div id="weekdays" class="section" style="display:none;">
+  <h3>🗓 روژەکانی هەفتە</h3>
+  <ul>
+    <li>شەمە <button onclick="ring('شەمە')">🔔</button></li>
+    <li>یەکشەمە <button onclick="ring('یەکشەمە')">🔔</button></li>
+    <li>دووشەم <button onclick="ring('دووشەم')">🔔</button></li>
+    <li>سێشەم <button onclick="ring('سێشەم')">🔔</button></li>
+    <li>چوارشەم <button onclick="ring('چوارشەم')">🔔</button></li>
+    <li>پێنجشەم <button onclick="ring('پێنجشەم')">🔔</button></li>
+    <li>هەینی <button onclick="ring('هەینی')">🔔</button></li>
+  </ul>
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCd6P_LYubqBMZnYG29hcTZcP6ZdlEN1j8",
+  authDomain: "babo-shop-8e36f.firebaseapp.com",
+  projectId: "babo-shop-8e36f",
+  storageBucket: "babo-shop-8e36f.firebasestorage.app",
+  messagingSenderId: "895797406830",
+  appId: "1:895797406830:web:f266b7286bd59659ae4a7f",
+  measurementId: "G-1MTMCM3HF3"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+const ADMIN_PASSWORD = "1221996";
+
+function showSection(section){
+  document.getElementById('products').style.display = (section==='products')?'block':'none';
+  document.getElementById('weekdays').style.display = (section==='weekdays')?'block':'none';
+  document.getElementById('tabProductsBtn').classList.toggle('active', section==='products');
+  document.getElementById('tabWeekdaysBtn').classList.toggle('active', section==='weekdays');
+}
+
+function addProduct(){
+  const pass = document.getElementById("adminPass").value.trim();
+  if(pass !== ADMIN_PASSWORD){ alert("پاسۆرد هەڵەیە"); return; }
+
+  const name  = document.getElementById("pname").value.trim();
+  const price = document.getElementById("pprice").value;
+  const cat   = document.getElementById("pcat").value;
+  const img   = document.getElementById("pimg").value.trim();
+
+  if(!name || !price || !cat || !img){ alert("هه‌موو خانه‌کان پڕ بکە"); return; }
+
+  db.collection("products").add({ name, price:Number(price), cat, img, active:true, created:Date.now() });
+
+  document.getElementById("pname").value="";
+  document.getElementById("pprice").value="";
+  document.getElementById("pcat").value="";
+  document.getElementById("pimg").value="";
+  document.getElementById("adminPass").value="";
+}
+
+// Show products
+db.collection("products").orderBy("created","desc").onSnapshot(snap=>{
+  const list = document.getElementById("list");
+  list.innerHTML="";
+  snap.forEach(doc=>{
+    const p = doc.data();
+    list.innerHTML += `<div class="item">
+      <img src="${p.img}" width="50"><br>
+      <b>${p.name}</b> - ${p.price} <button onclick="del('${doc.id}')">❌</button>
+    </div>`;
+  });
+});
+
+function del(id){ if(confirm("دڵنیای؟")) db.collection("products").doc(id).delete(); }
+
+function ring(day){
+  const beep = new Audio('https://www.soundjay.com/button/beep-07.mp3'); 
+  beep.play();
+  alert("کاربەر "+day+" کلیک کرد! جەرس نارد بۆ کریار");
+}
+</script>
+
+</body>
+</html>
